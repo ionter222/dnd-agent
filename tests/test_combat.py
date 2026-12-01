@@ -384,6 +384,18 @@ class TestSheetActions(unittest.TestCase):
         self.assertEqual(self._read()["hp"]["current"], 0)
         self.assertIn("死亡豁免", msg)
 
+    def test_negative_hp_amount_leaves_card_and_log_untouched(self):
+        self._rewrite(hp={"max": 12, "current": 6, "temp": 0})
+        before = self._read()
+        log = list(self.data["log"])
+        for fn, kwargs in [(combat.damage_combatant, {}),
+                           (combat.heal_combatant, {"item": "治疗药水"})]:
+            with self.subTest(action=fn.__name__):
+                with self.assertRaises(combat.CombatError):
+                    self._call(fn, -2, **kwargs)
+                self.assertEqual(self._read(), before)
+                self.assertEqual(self.data["log"], log)
+
     def test_heal_restores_current(self):
         self._rewrite(hp={"max": 12, "current": 5, "temp": 0})
         self._call(combat.heal_combatant, 3)
@@ -446,6 +458,15 @@ class TestKill(unittest.TestCase):
         combat.kill_combatant(self.data, "妖精", xp=100, cli_dir=self.cdir, sheet_dir=self.sheet_dir)
         self.assertEqual(self._xp("阿"), 350)
         self.assertEqual(self._xp("贝"), 350)
+
+    def test_repeat_kill_after_reload_does_not_award_xp_again(self):
+        combat.kill_combatant(self.data, "妖精", xp=100, sheet_dir=self.sheet_dir)
+        combat.save_combat("遭遇", self.data, self.cdir)
+        loaded = combat.load_combat("遭遇", self.cdir)
+        with self.assertRaises(combat.CombatError):
+            combat.kill_combatant(loaded, "妖精", xp=100, sheet_dir=self.sheet_dir)
+        self.assertEqual(loaded, self.data)
+        self.assertEqual([self._xp("阿"), self._xp("贝")], [350, 350])
 
     def test_kill_xp_remainder_reported(self):
         msg = combat.kill_combatant(self.data, "妖精", xp=101, cli_dir=self.cdir, sheet_dir=self.sheet_dir)
