@@ -276,6 +276,8 @@ def _persist(card, card_name, sheet_dir):
 
 
 def damage_combatant(data, name, n, cli_dir=None, sheet_dir=None) -> str:
+    if n < 0:
+        raise CombatError("伤害不能为负数")
     card, card_name = _card(data, name, sheet_dir)
     try:
         msg = sheet.apply_hp(card, -n)
@@ -288,6 +290,8 @@ def damage_combatant(data, name, n, cli_dir=None, sheet_dir=None) -> str:
 
 
 def heal_combatant(data, name, n, item=None, cli_dir=None, sheet_dir=None) -> str:
+    if n < 0:
+        raise CombatError("治疗量不能为负数")
     card, card_name = _card(data, name, sheet_dir)
     extra = ""
     if item is not None:
@@ -402,6 +406,8 @@ def render_status(data, cli_dir=None, sheet_dir=None) -> str:
 def kill_combatant(data, name, xp=None, share=None, cli_dir=None, sheet_dir=None) -> str:
     if name not in data["combatants"]:
         raise CombatError(f"找不到单位：{name}")
+    if data["combatants"][name].get("dead", False):
+        raise CombatError(f"单位已被击败：{name}")
     shares = None
     if xp is not None:
         shares = share or [n for n, c in data["combatants"].items() if c["side"] in ("pc", "npc")]
