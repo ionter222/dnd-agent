@@ -1,5 +1,8 @@
 # 🎲 D&D 5E DM Agent · 龙与地下城跑团智能体
 
+**[本地网页团桌与多 Harness 接入](local_table/README.md)** · 建卡、导入模组与规则、选择 DM、接续存档、显示战斗地图。运行 `python local_table/app.py` 后打开 http://127.0.0.1:8765 。
+
+
 [中文](#-中文文档) | [English](#-english)
 
 > ⚠️ **本仓库不含任何受版权保护的规则书 / 模组 / 世界观内容。**
