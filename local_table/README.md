@@ -42,3 +42,9 @@ python local_table/app.py
 python -m unittest discover -s tests
 python local_table/test_table.py
 ```
+
+## 玩家骰盘与角色卡
+
+点击侧栏的角色名打开完整角色卡，可进行技能检定或属性豁免。右侧骰盘支持无角色自由投掷，也能指定投掷者。点击快捷骰直接投掷，或输入 `2d6+3` 等骰式。掷骰无需配置模型 API。法术书展示本角色记录的法术与可用法术位；具体施法仍由 DM 裁定。
+
+[查看更新日志](CHANGELOG.md)

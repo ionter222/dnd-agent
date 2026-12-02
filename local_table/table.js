@@ -29,7 +29,7 @@ async function refresh() {
   state=next;
   $("title").textContent=game; $("dm").textContent="地下城主 · "+state.dm;
   $("scene").textContent=state.scene; $("pending").textContent=state.pending || "尚无待办决定。";
-  list("roster",Object.values(state.cards).map(c=>c.name+" · "+c.classes[0].name+" · HP "+c.hp.current+"/"+c.hp.max));
+  renderPlayerPanel();
   list("library",state.sources.map(s=>s.kind+" · "+s.name));
   const key=JSON.stringify([game,state.history]);
   if(key!==historyKey) {
@@ -89,9 +89,11 @@ $("settings").onclick=()=>edit("模型设置",[field("base","API Base URL",local
   async a=>{await api("config",a);localStorage.setItem("base",a.base);localStorage.setItem("model",a.model);},
   "使用支持工具调用的 Chat Completions 接口。密钥仅存于服务进程内。对话、角色和命中的资料片段会发给此服务。");
 $("card").onclick=()=>edit("创建角色卡",[field("name","姓名"),field("profession","职业","战士"),field("hp","初始生命","10",null,"number"),
-  field("ac","护甲等级","10",null,"number"),field("abilities","力量 / 敏捷 / 体质 / 智力 / 感知 / 魅力","15,14,13,12,10,8"),field("background","背景")],
+  field("ac","护甲等级","10",null,"number"),field("abilities","力量 / 敏捷 / 体质 / 智力 / 感知 / 魅力","15,14,13,12,10,8"),field("background","背景"),field("skills","熟练技能（以顿号分隔）"),field("ability","施法属性（可留空）","",["","int","wis","cha","str","dex","con"]),field("spells","已知法术（以顿号分隔）"),field("slots","一至九环法术位上限（依次填，逗号分隔）")],
   async a=>{const values=a.abilities.split(/[,，\s]+/).map(Number);if(values.length!==6)throw Error("请填写六项属性");
-    await api("card",{game,card:{...a,hp:Number(a.hp),ac:Number(a.ac),abilities:Object.fromEntries(["str","dex","con","int","wis","cha"].map((k,i)=>[k,values[i]]))}});await refresh();});
+    const {skills,ability,spells,slots,...basic}=a;
+    const split=text=>text.split(/[,，、]+/).map(x=>x.trim()).filter(Boolean);
+    await api("card",{game,training:{skills:split(skills),ability,spells:split(spells),slots:split(slots).map(Number)},card:{...basic,hp:Number(a.hp),ac:Number(a.ac),abilities:Object.fromEntries(["str","dex","con","int","wis","cha"].map((k,i)=>[k,values[i]]))}});await refresh();});
 $("import").onclick=()=>edit("导入资料",[field("kind","分类","规则",["规则","模组","世界观"]),field("file","文件","",null,"file")],async a=>{
   if(!a.file.size || a.file.size>16*1024*1024)throw Error("请选择 16 MiB 以内的文件");
   const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(",")[1]);r.onerror=reject;r.readAsDataURL(a.file);});

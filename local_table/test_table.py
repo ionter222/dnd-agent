@@ -65,6 +65,26 @@ class TableTest(unittest.TestCase):
             app.chat(self.db,"河谷","走",lambda *_:next(calls))
         self.assertEqual(e.load(self.db,"河谷")[1]["scene"],"")
 
+    def test_player_check_uses_card_and_persists_both_d20s(self):
+        rev, state = e.load(self.db, "河谷")
+        e.character(state, "向导", "游侠", 12, 13)
+        card = state["cards"]["向导"]
+        card["skill_profs"] = card["skill_expertise"] = ["察觉"]
+        e.save(self.db, rev, state)
+        result = app.player.roll_for_player(self.db, "河谷", {
+            "kind":"skills", "key":"察觉", "actor":"向导", "mode":"advantage",
+            "expression":"1d20+99"})
+        dice = result["dice"][0]["results"]
+        self.assertEqual(len(dice), 2)
+        self.assertEqual(result["total"], max(dice) + 4)
+        self.assertEqual(e.load(self.db,"河谷")[1]["player_rolls"], [result])
+
+    def test_invalid_roll_does_not_change_game(self):
+        for expr in ("3", "400d6", "abc"):
+            with self.assertRaises(ValueError):
+                app.player.roll_for_player(self.db,"河谷", {"expression":expr})
+        self.assertNotIn("player_rolls", e.load(self.db,"河谷")[1])
+
     def test_import_and_isolation(self):
         e.import_doc(self.db,"河谷","矿坑.md","模组",base64.b64encode("井底有一道铁门".encode()))
         self.assertEqual(e.search(self.db,"河谷","铁门")[0]["source"],"矿坑.md")

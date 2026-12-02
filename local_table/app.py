@@ -11,6 +11,7 @@ import threading
 from urllib import request, parse, error
 
 import engine as e
+import player
 from toolspec import TOOLS
 
 CONFIG = {}
@@ -112,9 +113,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed():
             return self.send(403,{"error":"仅支持本机访问"})
-        if self.path in ("/","/table.js","/table.css"):
+        if self.path in ("/","/table.js","/player.js","/table.css"):
             file,mime={"/":("index.html","text/html"),"/table.js":("table.js","text/javascript"),
-                        "/table.css":("table.css","text/css")}[self.path]
+                        "/player.js":("player.js","text/javascript"), "/table.css":("table.css","text/css")}[self.path]
             return self.send(200,(FILES/file).read_bytes(),mime+"; charset=utf-8")
         self.send(404,{})
 
@@ -142,10 +143,31 @@ class Handler(BaseHTTPRequestHandler):
             return {"game":e.create(db,game,a["dm"])}
         elif self.path=="/api/view":
             _,s=e.load(db,game)
-            return s | {"sources":e.sources(db,game)}
+            return s | {"sources":e.sources(db,game), "bonuses":{n:player.bonuses(c) for n,c in s["cards"].items()}}
+        elif self.path=="/api/roll":
+            return player.roll_for_player(db,game,a)
         elif self.path=="/api/card":
             rev,s=e.load(db,game)
             e.character(s,**a["card"])
+            card = s["cards"][a["card"]["name"].strip()]
+            extras = a.get("training", {})
+            skills = extras.get("skills", [])
+            spells = extras.get("spells", [])
+            if not isinstance(skills, list) or any(k not in e.sheet.SKILL_ABILITIES for k in skills):
+                raise ValueError("技能名称无效")
+            if not isinstance(spells, list) or len(spells) > 300:
+                raise ValueError("法术书格式无效")
+            card["skill_profs"] = list(dict.fromkeys(skills))
+            card["spellcasting"]["spells"] = [e.label(name) for name in spells]
+            ability = extras.get("ability") or None
+            if ability and ability not in e.sheet.ABILITIES:
+                raise ValueError("施法属性无效")
+            card["spellcasting"]["ability"] = ability
+            for i, maximum in enumerate(extras.get("slots", []), 1):
+                if i > 9:
+                    raise ValueError("法术位最高九环")
+                if e.integer(maximum, 0, 99):
+                    card["spellcasting"]["slots"][str(i)] = {"max":maximum,"used":0}
             e.save(db,rev,s)
         elif self.path=="/api/import":
             e.import_doc(db,game,a["name"],a["kind"],a["data"])
